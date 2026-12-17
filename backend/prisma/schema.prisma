@@ -1,0 +1,93 @@
+generator client {
+    provider               = "prisma-client"
+    output                 = "../generated/prisma"
+    moduleFormat           = "esm"
+    generatedFileExtension = "ts"
+    importFileExtension    = "ts"
+}
+
+datasource db {
+    provider = "postgresql"
+}
+
+model User {
+    id           Int       @id @default(autoincrement())
+    name         String
+    email        String    @unique
+    passwordHash String
+    role         String    @default("customer")
+    providerKind String?
+    createdAt    DateTime  @default(now())
+    provider     Provider?
+    bookings     Booking[]
+}
+
+model Provider {
+    id           Int       @id @default(autoincrement())
+    kind         String
+    name         String
+    tagline      String
+    bio          String
+    city         String
+    distanceKm   Float     @default(0)
+    rating       Float     @default(0)
+    reviews      Int       @default(0)
+    avatarEmoji  String    @default("")
+    avatarTone   Int       @default(0)
+    avatarUri    String?
+    verified     Boolean   @default(false)
+    responseTime String    @default("Usually replies within a day")
+    services     String[]
+    hourlyRate   Float
+    nationality  String
+    schedule     Json      @default("[]")
+    ownerId      Int?      @unique
+    owner        User?     @relation(fields: [ownerId], references: [id], onDelete: SetNull)
+    workers      Cleaner[]
+    bookings     Booking[]
+    createdAt    DateTime  @default(now())
+}
+
+model Cleaner {
+    id          Int       @id @default(autoincrement())
+    providerId  Int
+    provider    Provider  @relation(fields: [providerId], references: [id], onDelete: Cascade)
+    name        String
+    nationality String
+    bio         String
+    hourlyRate  Float
+    rating      Float     @default(0)
+    reviews     Int       @default(0)
+    services    String[]
+    schedule    Json      @default("[]")
+    avatarEmoji String    @default("")
+    avatarTone  Int       @default(0)
+    avatarUri   String?
+    active      Boolean   @default(true)
+    bookings    Booking[]
+}
+
+model Booking {
+    id           Int      @id @default(autoincrement())
+    userId       Int
+    user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+    providerId   Int
+    provider     Provider @relation(fields: [providerId], references: [id], onDelete: Cascade)
+    cleanerId    Int?
+    cleaner      Cleaner? @relation(fields: [cleanerId], references: [id], onDelete: SetNull)
+    cleanerRef   String
+    providerName String
+    cleanerName  String
+    date         String
+    startTime    String
+    hours        Int
+    hourlyRate   Float
+    total        Float
+    address      String
+    notes        String   @default("")
+    status       String   @default("upcoming")
+    createdAt    DateTime @default(now())
+
+    @@index([userId])
+    @@index([cleanerId, date])
+}
